@@ -1,5 +1,7 @@
-Options All -Indexes
+
+Options -Indexes
 
 RewriteEngine On
+RewriteBase /
 
-RewriteRule ^([-a-zA-Z0-9_]+)$ index.php?ruta=$1
+RewriteRule ^([a-zA-Z0-9_-]+)/?$ index.php?ruta=$1 [QSA,L]
