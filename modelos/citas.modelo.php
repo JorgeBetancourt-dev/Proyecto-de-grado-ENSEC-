@@ -3,6 +3,21 @@ require_once "conexion.php";
 
 class ModeloCitas {
 
+    static public function mdlContarAtendidasHoy($idMedico, $fecha)
+    {
+        $stmt = Conexion::conectar()->prepare(
+            "SELECT COUNT(*)
+            FROM consultas co
+            INNER JOIN citas c ON c.id_cita = co.id_cita
+            WHERE c.id_medico = :id_medico
+                AND co.activo = 1
+                AND DATE(co.fecha_atencion) = :fecha"
+        );
+        $stmt->bindParam(":id_medico", $idMedico, PDO::PARAM_INT);
+        $stmt->bindParam(":fecha", $fecha, PDO::PARAM_STR);
+        $stmt->execute();
+        return (int) $stmt->fetchColumn();
+    }
     // Buscar paciente por carnet de identidad
     static public function mdlBuscarPacientePorCarnet($carnet) {
         $stmt = Conexion::conectar()->prepare(

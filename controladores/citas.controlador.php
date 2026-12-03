@@ -15,6 +15,10 @@ class ControladorCitas {
         }
     }
 
+    static public function ctrContarAtendidasHoy($idMedico)
+    {
+        return ModeloCitas::mdlContarAtendidasHoy($idMedico, date("Y-m-d"));
+    }
     // Crear paciente desde inline (AJAX POST)
     static public function ctrCrearPacienteDesdeCita() {
         if (isset($_POST["action"]) && $_POST["action"] == "registrarPacienteCita") {
