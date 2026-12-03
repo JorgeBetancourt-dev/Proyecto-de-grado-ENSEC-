@@ -1,45 +1,255 @@
+/* Todo anidado bajo .ms-login-page: no afecta al resto del proyecto */
 .ms-login-page {
-  /* Variables scoped solo a esta página: no quedan disponibles globalmente */
-  --color-cyan-light: #C4FFFF;
-  --color-cyan-mid:   #8BFFFF;
-  --color-teal:       #009092;
-  --color-black:      #000000;
+  --ms-celeste: #0095DA;
+  --ms-primary: #006190;
+  --ms-fondo:   #E6F2FF;
+  --ms-campo:   #F0F3FA;
+  --ms-borde:   #CBD3DF;
+  --ms-texto:   #1B1F24;
 
-  background-color: var(--color-cyan-light);
-  min-height: 100vh;
-}
-
-/* Todas las reglas anidadas bajo .ms-login-page: aunque alguna clase interna
-   coincida en nombre con otra parte del proyecto, nunca se aplicará fuera
-   de este contenedor. */
-
-.ms-login-page .ms-login-doctor-img {
-  width: 80%;
-  height: auto;
-}
-
-.ms-login-page .ms-login-logo-img {
-  width: 30%;
-  height: auto;
-  border-radius: 20px;
+  /* Cubre toda la pantalla sin depender de los contenedores de la plantilla */
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1000; /* por debajo de SweetAlert2 */
+  overflow: auto;
+  display: flex;
+  padding: 24px;
+  background: var(--ms-fondo);
+  font-family: 'Instrument Sans', sans-serif;
+  color: var(--ms-texto);
 }
 
 .ms-login-page .ms-login-box {
-  background-color: var(--color-teal);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 900px;
+  min-height: 420px;
+  margin: auto;
+  overflow: hidden;
+  background: #fff;
   border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(20, 40, 70, .18);
+}
+
+.ms-login-page .ms-login-imagen {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding-top: 28px;
+  background: var(--ms-celeste);
+}
+
+.ms-login-page .ms-login-doctor-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 90%;
+  max-height: 392px;
 }
 
 .ms-login-page .ms-login-boxForm {
-  background-color: var(--color-cyan-mid);
-  padding: 20px;
-  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 32px;
+  background: #fff;
 }
 
-.ms-login-page .ms-login-btncolor {
-  background-color: var(--color-teal);
-  color: var(--color-cyan-light);
+.ms-login-page .ms-login-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 32px;
 }
 
-.ms-login-page .ms-login-textcolor {
-  color: var(--color-black);
+.ms-login-page .ms-login-title {
+  margin: 0;
+  font-family: 'Afacad Flux', sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+/* El JPG del logo trae margen blanco: se recorta para que se vea más grande */
+.ms-login-page .ms-login-logo-img {
+  width: 72px;
+  height: 46px;
+  object-fit: cover;
+}
+
+.ms-login-page label {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ms-login-page .form-group {
+  margin-bottom: 18px;
+}
+
+.ms-login-page .ms-login-input {
+  width: 100%;
+  height: 42px;
+  padding: 8px 16px;
+  font-size: 14px;
+  color: var(--ms-texto);
+  background: var(--ms-campo);
+  border: 1px solid var(--ms-borde);
+  border-radius: 8px;
+}
+
+.ms-login-page .ms-login-input:focus {
+  border-color: var(--ms-celeste);
+  box-shadow: 0 0 0 3px rgba(0, 149, 218, .2);
+}
+
+.ms-login-page .ms-login-password {
+  position: relative;
+}
+
+.ms-login-page .ms-login-password .ms-login-input {
+  padding-right: 48px;
+}
+
+.ms-login-page .ms-login-ojo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 100%;
+  padding: 0;
+  color: #4A5563;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.ms-login-page .ms-login-ojo[aria-pressed="true"] {
+  color: var(--ms-celeste);
+}
+
+.ms-login-page .ms-login-btn {
+  height: 52px;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--ms-primary);
+  border: 0;
+  border-radius: 8px;
+}
+
+.ms-login-page .ms-login-btn:hover,
+.ms-login-page .ms-login-btn:focus {
+  color: #fff;
+  background: #004D73;
+}
+
+/* Móvil vertical: pantalla completa, doctor arriba y panel blanco abajo */
+@media (max-width: 767.98px) {
+  .ms-login-page {
+    padding: 0;
+    background: var(--ms-celeste);
+  }
+
+  .ms-login-page .ms-login-box {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    min-height: 100%;
+    height: max-content;
+    margin: 0;
+    overflow: visible;
+    background: var(--ms-celeste);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .ms-login-page .ms-login-imagen {
+    flex: 0 0 auto;
+    padding-top: 20px;
+  }
+
+  .ms-login-page .ms-login-doctor-img {
+    max-width: 70%;
+    max-height: 33vh;
+  }
+
+  .ms-login-page .ms-login-boxForm {
+    flex: 1 0 auto;
+    justify-content: flex-start;
+    padding: 32px 24px 24px;
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+/* Móvil horizontal (poca altura): dos columnas compactas */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ms-login-page {
+    padding: 10px;
+    background: var(--ms-fondo);
+  }
+
+  .ms-login-page .ms-login-box {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    max-width: 680px;
+    min-height: 0;
+    height: auto;
+    margin: auto;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 16px;
+  }
+
+  .ms-login-page .ms-login-imagen {
+    padding-top: 10px;
+  }
+
+  .ms-login-page .ms-login-doctor-img {
+    max-width: 90%;
+    max-height: 75vh;
+  }
+
+  .ms-login-page .ms-login-boxForm {
+    justify-content: center;
+    padding: 14px 20px;
+    border-radius: 0;
+  }
+
+  .ms-login-page .ms-login-header {
+    margin-bottom: 10px;
+  }
+
+  .ms-login-page .ms-login-title {
+    font-size: 22px;
+  }
+
+  .ms-login-page .ms-login-logo-img {
+    width: 56px;
+    height: 36px;
+  }
+
+  .ms-login-page .form-group {
+    margin-bottom: 8px;
+  }
+
+  .ms-login-page .ms-login-input {
+    height: 36px;
+  }
+
+  .ms-login-page .ms-login-btn {
+    height: 40px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
 }
