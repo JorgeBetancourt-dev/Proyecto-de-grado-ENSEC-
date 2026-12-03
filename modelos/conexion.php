@@ -1,11 +1,14 @@
+
 <?php
 
-
 class Conexion {
+
     static public function conectar() {
+
         try {
+
             $link = new PDO(
-                "mysql:host=ftpupload.net;dbname=if0_43417845_clinica;charset=utf8mb4",
+                "mysql:host=TU_HOSTNAME;dbname=if0_43417845_clinica;charset=utf8mb4",
                 "if0_43417845",
                 "8071605Xd",
                 [
@@ -17,10 +20,10 @@ class Conexion {
             return $link;
 
         } catch (PDOException $e) {
+
             error_log("Error de conexión: " . $e->getMessage());
+
             throw new Exception("No se pudo conectar con la base de datos.");
         }
     }
-}
-
 }
