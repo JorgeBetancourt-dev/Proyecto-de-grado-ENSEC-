@@ -1,8 +1,7 @@
 <?php
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
-
-class ReportePagosPDF extends TCPDF {
+class ReportePagosRangoPDF extends TCPDF {
 
     // Descarta cualquier salida previa (espacios, avisos de PHP) que haya quedado en el
     // búfer; si no, TCPDF aborta con "Some data has already been output".
@@ -24,6 +23,7 @@ class ReportePagosPDF extends TCPDF {
     const ANCHO_UTIL  = 180;
     const ALTO_HEADER = 9.5;   // fila de títulos de la tabla
     const ALTO_FILA   = 9;     // filas de datos
+    const TITULO_W    = 95;    // ancho del bloque de título (derecha del encabezado)
 
     // ── Logo (el PNG trae margen transparente, por eso Y queda en 0) ───────
     const LOGO_X = 10;
@@ -33,42 +33,66 @@ class ReportePagosPDF extends TCPDF {
     // Métodos de pago que SIEMPRE aparecen en el resumen (en este orden)
     const METODOS = ['Efectivo', 'Tarjeta', 'QR', 'Efectivo y tarjeta', 'Efectivo y QR', 'Tarjeta y QR'];
 
-    private $fechaReporte;
-    private $tituloReporte = "Reporte de\nPagos del Día";
+    private $fechaInicio;
+    private $fechaFin;
+    private $tituloReporte = "Reporte de Pagos entre\nfechas seleccionadas";
 
-    public function setFechaReporte($fecha) {
-        $this->fechaReporte = $fecha;
+    public function setRangoFechas($inicio, $fin) {
+        $this->fechaInicio = $inicio;
+        $this->fechaFin = $fin;
     }
 
     public function setTituloReporte($titulo) {
         $this->tituloReporte = $titulo;
     }
 
+    // Líneas de filtros que se muestran bajo el título (HTML simple)
+    private function lineasFiltros() {
+        $etq = 'style="color:#163A56;"';
+        $lineas = [];
+        if ($this->fechaInicio && $this->fechaFin) {
+            $lineas[] = "<b $etq>Fecha inicio:</b> " . date('d/m/Y', strtotime($this->fechaInicio))
+                      . " <b $etq>Fecha final:</b> " . date('d/m/Y', strtotime($this->fechaFin));
+        }
+        return $lineas;
+    }
+
+    // Calcula posiciones del encabezado según cuántas líneas tiene el título y los filtros
+    // Devuelve [yTitulo, yFiltros, yLineaSeparadora]
+    private function medidasEncabezado() {
+        $lineasTitulo = substr_count($this->tituloReporte, "\n") + 1;
+        $yTitulo  = ($lineasTitulo > 2) ? 15 : 21.5;
+        $yFiltros = $yTitulo + $lineasTitulo * 9 + 3;
+        $yFin     = $yFiltros + count($this->lineasFiltros()) * 5;
+        return [$yTitulo, $yFiltros, max(56, $yFin + 3)];
+    }
+
     // ── Encabezado de cada página ──────────────────────────────────────────
     public function Header() {
+        list($yTitulo, $yFiltros, $yLinea) = $this->medidasEncabezado();
+
         // Logo a la izquierda
         $logo = __DIR__ . '/../../assets/img/Logo.png';
         if (is_file($logo)) $this->Image($logo, self::LOGO_X, self::LOGO_Y, self::LOGO_W, 0, 'PNG');
 
         // Título a la derecha
-        $xTitulo = self::MARGEN + self::ANCHO_UTIL - 85;
+        $xTitulo = self::MARGEN + self::ANCHO_UTIL - self::TITULO_W;
         $this->SetTextColorArray(self::AZUL);
         $this->SetFont('helvetica', 'B', 18);
-        $this->SetXY($xTitulo, 21.5);
-        $this->MultiCell(85, 9, $this->tituloReporte, 0, 'R', false, 1);
+        $this->SetXY($xTitulo, $yTitulo);
+        $this->MultiCell(self::TITULO_W, 9, $this->tituloReporte, 0, 'R', false, 1);
 
-        // Fecha (etiqueta en negrita azul oscuro, valor normal)
-        if ($this->fechaReporte) {
-            $this->SetFont('helvetica', '', 9);
-            $this->SetTextColorArray(self::GRIS_TEXTO);
-            $html = '<b style="color:#163A56;">Fecha:</b> ' . date('d/m/Y', strtotime($this->fechaReporte));
-            $this->writeHTMLCell(85, 5, $xTitulo, $this->GetY() + 3, $html, 0, 1, false, true, 'R');
+        // Filtros (etiqueta en negrita azul oscuro, valor normal)
+        $this->SetFont('helvetica', '', 9);
+        $this->SetTextColorArray(self::GRIS_TEXTO);
+        foreach ($this->lineasFiltros() as $i => $html) {
+            $this->writeHTMLCell(self::TITULO_W, 5, $xTitulo, $yFiltros + $i * 5, $html, 0, 1, false, true, 'R');
         }
 
         // Línea azul separadora
         $this->SetDrawColorArray(self::AZUL);
         $this->SetLineWidth(0.7);
-        $this->Line(self::MARGEN, 56, self::MARGEN + self::ANCHO_UTIL, 56);
+        $this->Line(self::MARGEN, $yLinea, self::MARGEN + self::ANCHO_UTIL, $yLinea);
         $this->SetTextColor(0, 0, 0);
     }
 
@@ -180,11 +204,15 @@ class ReportePagosPDF extends TCPDF {
     }
 
     // ── Contenido completo del reporte (resumen + detalle) ─────────────────
-    public function generarReportePagos($fecha, array $detalle, array $resumen) {
-        $this->setFechaReporte($fecha);
+    // $diarios se conserva en la firma por compatibilidad con el controlador,
+    // pero el nuevo diseño ya no muestra la tabla "Totales por día".
+    public function generarReportePagosRango($fechaInicio, $fechaFin, array $detalle, array $diarios, array $resumen) {
+        $this->setRangoFechas($fechaInicio, $fechaFin);
         $this->SetCreator('Marie Stopes Bolivia - Sistema Clínico');
-        $this->SetTitle('Reporte de Pagos - ' . $fecha);
-        $this->SetMargins(self::MARGEN, 62, self::MARGEN);
+        $this->SetTitle('Reporte de Pagos ' . $fechaInicio . ' a ' . $fechaFin);
+
+        list(, , $yLinea) = $this->medidasEncabezado();
+        $this->SetMargins(self::MARGEN, $yLinea + 6, self::MARGEN);
         $this->SetAutoPageBreak(true, 20);
         $this->AddPage();
 
@@ -210,7 +238,7 @@ class ReportePagosPDF extends TCPDF {
         // ── Detalle de pagos ───────────────────────────────────────────────
         $this->tituloSeccion('Detalle de pagos');
 
-        $colsDetalle = [['Hora', 27], ['Método', 62], ['Cliente', 55], ['Monto (Bs.)', 36]];
+        $colsDetalle = [['Fecha/Hora', 42], ['Método', 47], ['Cliente', 55], ['Monto (Bs.)', 36]];
         $anchosDetalle = array_column($colsDetalle, 1);
 
         $this->encabezadoTabla($colsDetalle);
@@ -221,14 +249,14 @@ class ReportePagosPDF extends TCPDF {
             $this->SetTextColorArray(self::GRIS_TEXTO);
             $this->SetDrawColorArray(self::AZUL);
             $this->SetLineWidth(0.35);
-            $this->Cell(self::ANCHO_UTIL, self::ALTO_FILA, 'No se registraron pagos en esta fecha.', 1, 1, 'C', true, '', 0, false, 'T', 'M');
+            $this->Cell(self::ANCHO_UTIL, self::ALTO_FILA, 'No se registraron pagos en este rango.', 1, 1, 'C', true, '', 0, false, 'T', 'M');
             return;
         }
 
         foreach ($detalle as $fila) {
             $this->saltoSiHaceFalta($colsDetalle);
             $this->filaTabla($anchosDetalle, [
-                date('H:i', strtotime($fila["fecha"])),
+                date('d/m/Y H:i', strtotime($fila["fecha"])),
                 $this->nombreMetodo($fila["metodo_pago"]),
                 $fila["cliente"],
                 $this->formatoMonto($fila["costo_total"])
