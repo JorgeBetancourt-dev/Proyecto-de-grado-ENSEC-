@@ -8,6 +8,13 @@ require_once __DIR__ . "/../../../vendor/autoload.php";
  */
 class ReporteBasePDF extends TCPDF {
 
+    // Descarta cualquier salida previa (espacios, avisos de PHP) que haya quedado en el
+    // búfer; si no, TCPDF aborta con "Some data has already been output".
+    public function Output($name = 'doc.pdf', $dest = 'I') {
+        while (ob_get_level() > 0) { ob_end_clean(); }
+        return parent::Output($name, $dest);
+    }
+
     // ── Paleta ─────────────────────────────────────────────────────────────
     const AZUL       = [0, 159, 227];
     const AZUL_CLARO = [214, 230, 245];
