@@ -18,6 +18,7 @@ document.addEventListener("DOMContentLoaded", function() {
 document.addEventListener("DOMContentLoaded", function () {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+    var BASE = "index.php";
     var id  = function(s) { return document.getElementById(s); };
     var txt = function(s, v) { id(s).textContent = v; };
     var val = function(s, v) { if (v !== undefined) id(s).value = v; return id(s).value; };
@@ -36,7 +37,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function swal(opts) { return Swal.fire(Object.assign({ confirmButtonText: "Cerrar" }, opts)); }
 
     function cargarHorasOcupadas(idMedico, fecha, labelId, storageKey, excluirCita) {
-        var url = "/Marie_stopes_pruebas/index.php?action=getHorasOcupadas&id_medico=" + encodeURIComponent(idMedico) + "&fecha=" + encodeURIComponent(fecha);
+        var url = BASE + "?action=getHorasOcupadas&id_medico=" + encodeURIComponent(idMedico) + "&fecha=" + encodeURIComponent(fecha);
         if (excluirCita) url += "&excluir_cita=" + encodeURIComponent(excluirCita);
         return fetchJson(url).then(function(ocupadas) {
             window[storageKey] = ocupadas;
@@ -77,7 +78,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ── Panel de selección de médico ─────────────────────────────────────────
     function cargarPanelMedicos() {
-        fetchJson("/Marie_stopes_pruebas/index.php?action=getMedicosActivos").then(function(medicos) {
+        fetchJson(BASE + "?action=getMedicosActivos").then(function(medicos) {
             var cont = id("listaMedicos");
             cont.innerHTML = "";
             if (!medicos.length) {
@@ -144,7 +145,7 @@ document.addEventListener("DOMContentLoaded", function () {
         buttonText: { today:"Hoy", month:"Mes", week:"Semana", day:"Día" },
         events: function(info, ok, fail) {
             if (!medicoActualId) { ok([]); return; }
-            fetchJson("/Marie_stopes_pruebas/index.php?action=getCitas&id_medico=" + encodeURIComponent(medicoActualId))
+            fetchJson(BASE + "?action=getCitas&id_medico=" + encodeURIComponent(medicoActualId))
                 .then(ok).catch(fail);
         },
         dateClick: function(info) {
@@ -270,7 +271,7 @@ document.addEventListener("DOMContentLoaded", function () {
             confirmButtonText:'<i class="fa fa-ban"></i> Sí, cancelar', cancelButtonText:"No, volver"
         }).then(function(r) {
             if (!r.value) return;
-            postJson("/Marie_stopes_pruebas/index.php", { action:"cancelarCita", id_cita: val("detIdCita") })
+            postJson(BASE, { action:"cancelarCita", id_cita: val("detIdCita") })
             .then(function(data) {
                 if (data.ok) {
                     $("#modalDetalleCita").modal("hide");
@@ -339,7 +340,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         repTiempo = parseInt(selTipo.options[selTipo.selectedIndex].getAttribute("data-tiempo")) || 0;
 
-        fetchJson("/Marie_stopes_pruebas/index.php?action=getMedicos&fecha="+encodeURIComponent(fecha))
+        fetchJson(BASE + "?action=getMedicos&fecha="+encodeURIComponent(fecha))
             .then(function(medicos) { construirOpcionesMedicos(selMed, medicos, "repLabelMedico"); val("repHora", ""); });
     }
 
@@ -373,7 +374,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (!id(campos[i]).value.trim()) { swal({ icon:"warning", title:"Todos los campos son obligatorios" }); return; }
         }
         btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Guardando...';
-        postJson("/Marie_stopes_pruebas/index.php", {
+        postJson(BASE, {
             action:"registrarPacienteCita",
             nombre: id("npNombre").value.trim(),           apellidos: id("npApellidos").value.trim(),
             ci: id("npCI").value.trim(),                   grupo_sanguineo: id("npGrupoSanguineo").value.trim(),
@@ -400,7 +401,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var btn = this, fecha = val("repFecha"), hora = val("repHora"), idM = val("repIdMedico"), idT = val("repIdTipoCita");
         if (!fecha || !hora || !idM || !idT) { swal({ icon:"warning", title:"Completa todos los campos" }); return; }
         btn.disabled = true; btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Reprogramando...';
-        postJson("/Marie_stopes_pruebas/index.php", {
+        postJson(BASE, {
             action:"reprogramarCita", id_cita_original: val("repIdCitaOriginal"),
             repFecha: fecha, repHora: hora, repIdMedico: idM, repIdTipoCita: idT
         }).then(function(data) {
@@ -420,7 +421,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function buscarPaciente() {
         var carnet = id("buscarCarnet").value.trim();
         if (!carnet) { swal({ icon:"warning", title:"Ingresa el número de carnet" }); return; }
-        fetchJson("/Marie_stopes_pruebas/index.php?action=buscarPacienteCarnet&carnet="+encodeURIComponent(carnet))
+        fetchJson(BASE + "?action=buscarPacienteCarnet&carnet="+encodeURIComponent(carnet))
         .then(function(data) {
             if (data.error) {
                 id("infoPaciente").style.display = "none"; id("errorPaciente").style.display = "block";
