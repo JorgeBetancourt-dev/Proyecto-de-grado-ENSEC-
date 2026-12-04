@@ -8,7 +8,7 @@ class Conexion {
         try {
 
             $link = new PDO(
-                "mysql:host=TU_HOSTNAME;dbname=if0_43417845_clinica;charset=utf8mb4",
+                "mysql:host=sql202.infinityfree.com;dbname=if0_43417845_clinica;charset=utf8mb4",
                 "if0_43417845",
                 "8071605Xd",
                 [
