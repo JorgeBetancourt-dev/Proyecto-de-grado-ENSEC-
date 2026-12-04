@@ -59,7 +59,7 @@ $modulosActivos = array_column($permisosActivos, 'modulo');
   <ul class="nav">
 
     <li class="nav-item">
-      <a class="nav-link" href="/Marie_stopes_pruebas/inicio">
+      <a class="nav-link" href="inicio">
         <i class="fa fa-home menu-icon"></i>
         <span class="menu-title">Inicio</span>
       </a>
@@ -80,7 +80,7 @@ $modulosActivos = array_column($permisosActivos, 'modulo');
           $etiqueta = $itemsActivos[$modulo];
         ?>
         <li class="nav-item">
-          <a class="nav-link" href="/Marie_stopes_pruebas/<?= $modulo ?>">
+          <a class="nav-link" href="<?= $modulo ?>">
             <i class="<?= $datosGrupo['icono'] ?> menu-icon"></i>
             <span class="menu-title"><?= $etiqueta ?></span>
           </a>
@@ -98,7 +98,7 @@ $modulosActivos = array_column($permisosActivos, 'modulo');
             <ul class="nav flex-column sub-menu">
               <?php foreach ($itemsActivos as $modulo => $etiqueta): ?>
                 <li class="nav-item">
-                  <a class="nav-link" href="/Marie_stopes_pruebas/<?= $modulo ?>">
+                  <a class="nav-link" href="<?= $modulo ?>">
                     <span class="menu-title"><?= $etiqueta ?></span>
                   </a>
                 </li>
