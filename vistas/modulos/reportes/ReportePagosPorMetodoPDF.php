@@ -1,7 +1,14 @@
 <?php
 require_once __DIR__ . "/../../../vendor/autoload.php";
 
-class ReportePagosPorMetodoPDF extends TCPDF {
+class ReportePagosRangoPDF extends TCPDF {
+
+    // Descarta cualquier salida previa (espacios, avisos de PHP) que haya quedado en el
+    // búfer; si no, TCPDF aborta con "Some data has already been output".
+    public function Output($name = 'doc.pdf', $dest = 'I') {
+        while (ob_get_level() > 0) { ob_end_clean(); }
+        return parent::Output($name, $dest);
+    }
 
     // ── Paleta (ajústala aquí si cambian los colores institucionales) ──────
     const AZUL       = [0, 159, 227];
@@ -23,15 +30,16 @@ class ReportePagosPorMetodoPDF extends TCPDF {
     const LOGO_Y = 0;
     const LOGO_W = 70;
 
+    // Métodos de pago que SIEMPRE aparecen en el resumen (en este orden)
+    const METODOS = ['Efectivo', 'Tarjeta', 'QR', 'Efectivo y tarjeta', 'Efectivo y QR', 'Tarjeta y QR'];
+
     private $fechaInicio;
     private $fechaFin;
-    private $metodoPago;
-    private $tituloReporte = "Reporte de Pagos entre\nfechas y método de pago\nseleccionado";
+    private $tituloReporte = "Reporte de Pagos entre\nfechas seleccionadas";
 
-    public function setDatosReporte($inicio, $fin, $metodo) {
+    public function setRangoFechas($inicio, $fin) {
         $this->fechaInicio = $inicio;
         $this->fechaFin = $fin;
-        $this->metodoPago = $metodo;
     }
 
     public function setTituloReporte($titulo) {
@@ -45,9 +53,6 @@ class ReportePagosPorMetodoPDF extends TCPDF {
         if ($this->fechaInicio && $this->fechaFin) {
             $lineas[] = "<b $etq>Fecha inicio:</b> " . date('d/m/Y', strtotime($this->fechaInicio))
                       . " <b $etq>Fecha final:</b> " . date('d/m/Y', strtotime($this->fechaFin));
-        }
-        if ($this->metodoPago) {
-            $lineas[] = "<b $etq>Método de pago:</b> " . $this->nombreMetodo($this->metodoPago);
         }
         return $lineas;
     }
@@ -163,31 +168,70 @@ class ReportePagosPorMetodoPDF extends TCPDF {
         return preg_replace('/\bqr\b/i', 'QR', ucfirst(strtolower($metodo)));
     }
 
+    // Clave tolerante: "Efectivo y QR", "efectivo_qr" y "qr + efectivo" dan la misma clave
+    private function claveMetodo($metodo) {
+        $m = preg_replace('/[^a-záéíóúñ]+/u', ' ', strtolower(trim($metodo)));
+        $tokens = array_filter(explode(' ', $m), function ($t) {
+            return $t !== '' && $t !== 'y' && $t !== 'e';
+        });
+        sort($tokens);
+        return implode('|', $tokens);
+    }
+
+    // Devuelve el resumen con los 6 métodos siempre presentes (en 0 si no hubo pagos)
+    private function resumenCompleto(array $resumen) {
+        $porClave = [];
+        $total = null;
+        foreach ($resumen as $fila) {
+            if ($fila["metodo_pago"] === 'TOTAL GENERAL') { $total = $fila; continue; }
+            $porClave[$this->claveMetodo($fila["metodo_pago"])] = $fila;
+        }
+
+        $resultado = [];
+        foreach (self::METODOS as $nombre) {
+            $clave = $this->claveMetodo($nombre);
+            $fila = isset($porClave[$clave]) ? $porClave[$clave] : null;
+            unset($porClave[$clave]);
+            $resultado[] = [
+                "metodo_pago"    => $nombre,
+                "cantidad_pagos" => $fila ? $fila["cantidad_pagos"] : 0,
+                "total"          => $fila ? $fila["total"] : 0
+            ];
+        }
+        foreach ($porClave as $fila) $resultado[] = $fila;   // métodos no previstos
+        if ($total !== null) $resultado[] = $total;
+        return $resultado;
+    }
+
     // ── Contenido completo del reporte (resumen + detalle) ─────────────────
     // $diarios se conserva en la firma por compatibilidad con el controlador,
     // pero el nuevo diseño ya no muestra la tabla "Totales por día".
-    public function generarReportePagosPorMetodo($fechaInicio, $fechaFin, $metodoPago, array $detalle, array $diarios, array $totalGeneral) {
-        $this->setDatosReporte($fechaInicio, $fechaFin, $metodoPago);
+    public function generarReportePagosRango($fechaInicio, $fechaFin, array $detalle, array $diarios, array $resumen) {
+        $this->setRangoFechas($fechaInicio, $fechaFin);
         $this->SetCreator('Marie Stopes Bolivia - Sistema Clínico');
-        $this->SetTitle('Reporte de Pagos ' . $metodoPago . ' ' . $fechaInicio . ' a ' . $fechaFin);
+        $this->SetTitle('Reporte de Pagos ' . $fechaInicio . ' a ' . $fechaFin);
 
         list(, , $yLinea) = $this->medidasEncabezado();
         $this->SetMargins(self::MARGEN, $yLinea + 6, self::MARGEN);
         $this->SetAutoPageBreak(true, 20);
         $this->AddPage();
 
-        // ── Resumen del método seleccionado ────────────────────────────────
+        // ── Resumen por método de pago ─────────────────────────────────────
         $this->tituloSeccion('Resumen por método de pago');
 
         $colsResumen = [['Método de pago', 78], ['Cantidad de pagos', 51], ['Total (Bs.)', 51]];
         $anchosResumen = array_column($colsResumen, 1);
 
         $this->encabezadoTabla($colsResumen);
-        $this->filaTabla($anchosResumen, [
-            $this->nombreMetodo($metodoPago),
-            isset($totalGeneral["cantidad_pagos"]) ? (int)$totalGeneral["cantidad_pagos"] : 0,
-            $this->formatoMonto(isset($totalGeneral["total"]) ? $totalGeneral["total"] : 0)
-        ]);
+        foreach ($this->resumenCompleto($resumen) as $fila) {
+            $this->saltoSiHaceFalta($colsResumen);
+            $esTotal = ($fila["metodo_pago"] === 'TOTAL GENERAL');
+            $this->filaTabla($anchosResumen, [
+                $esTotal ? 'TOTAL GENERAL' : $this->nombreMetodo($fila["metodo_pago"]),
+                $fila["cantidad_pagos"],
+                $this->formatoMonto($fila["total"])
+            ], $esTotal);
+        }
 
         $this->Ln(6);
 
@@ -205,17 +249,15 @@ class ReportePagosPorMetodoPDF extends TCPDF {
             $this->SetTextColorArray(self::GRIS_TEXTO);
             $this->SetDrawColorArray(self::AZUL);
             $this->SetLineWidth(0.35);
-            $this->Cell(self::ANCHO_UTIL, self::ALTO_FILA, 'No se registraron pagos con este método en el rango indicado.', 1, 1, 'C', true, '', 0, false, 'T', 'M');
+            $this->Cell(self::ANCHO_UTIL, self::ALTO_FILA, 'No se registraron pagos en este rango.', 1, 1, 'C', true, '', 0, false, 'T', 'M');
             return;
         }
 
         foreach ($detalle as $fila) {
             $this->saltoSiHaceFalta($colsDetalle);
-            // Si la consulta no trae metodo_pago por fila, se usa el método seleccionado
-            $metodoFila = isset($fila["metodo_pago"]) ? $fila["metodo_pago"] : $metodoPago;
             $this->filaTabla($anchosDetalle, [
                 date('d/m/Y H:i', strtotime($fila["fecha"])),
-                $this->nombreMetodo($metodoFila),
+                $this->nombreMetodo($fila["metodo_pago"]),
                 $fila["cliente"],
                 $this->formatoMonto($fila["costo_total"])
             ]);
